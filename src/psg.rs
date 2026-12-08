@@ -64,10 +64,10 @@
 //! volume table — and the SN76489 datasheet. No emulator source of any licence
 //! was consulted (`ROADMAP.md` §1).
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::collections::VecDeque;
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Error, Result};

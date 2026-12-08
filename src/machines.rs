@@ -19,7 +19,7 @@ pub static SMS_NTSC: CatalogEntry = CatalogEntry {
     name: "sms-ntsc",
     summary: "Sega Master System (NTSC): Z80 at 3.58 MHz, 315-5124 VDP, SN76489, 262 lines",
     media: &["cart"],
-    source: include_str!("../../../machines/sms-ntsc.machine"),
+    source: include_str!("../machines/sms-ntsc.machine"),
 };
 
 /// The PAL Master System.
@@ -33,7 +33,7 @@ pub static SMS_PAL: CatalogEntry = CatalogEntry {
     name: "sms-pal",
     summary: "Sega Master System (PAL): Z80 at 3.55 MHz, 315-5246 VDP, SN76489, 313 lines",
     media: &["cart"],
-    source: include_str!("../../../machines/sms-pal.machine"),
+    source: include_str!("../machines/sms-pal.machine"),
 };
 
 /// Add this family's boards, chip templates and built-in images to `c`, and

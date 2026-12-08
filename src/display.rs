@@ -178,7 +178,7 @@ pub mod capture {
     ///
     /// # Errors
     ///
-    /// [`crate::Error::Config`] if something else has already claimed one of
+    /// [`crate::core::Error::Config`] if something else has already claimed one of
     /// this build's capture tables.
     pub fn install(options: &mut BuildOptions) -> Result<()> {
         let vdps: Arc<Captured<SmsVdp>> = table(options)?;

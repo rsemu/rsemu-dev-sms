@@ -83,10 +83,10 @@
 //! the I/O port and peripheral pages. No emulator source of any licence was
 //! consulted (`ROADMAP.md` §1).
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Error, Result};
@@ -633,7 +633,7 @@ pub mod pads {
     ///
     /// # Errors
     ///
-    /// [`crate::Error::Config`] if another kind of host object already holds
+    /// [`crate::core::Error::Config`] if another kind of host object already holds
     /// that name.
     pub fn open(hosts: &HostObjects, name: &str) -> Result<Arc<SmsPads>> {
         hosts.open(KIND, name, || SmsPads::new(Nationalisation::Export))
@@ -680,7 +680,7 @@ pub mod pads {
     /// means something that is not an [`SmsPads`] table is filed under `pad` — two
     /// modules claiming one kind name, which the seal reports rather than
     /// guesses at.
-    fn make_sink(object: &Arc<dyn core::any::Any + Send + Sync>) -> Option<Arc<dyn InputSink>> {
+    fn make_sink(object: &Arc<dyn ::core::any::Any + Send + Sync>) -> Option<Arc<dyn InputSink>> {
         Some(sink(&Arc::clone(object).downcast::<SmsPads>().ok()?))
     }
 

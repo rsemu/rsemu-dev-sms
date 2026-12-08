@@ -60,6 +60,35 @@
 //! any licence was consulted** — not MAME, not higan, not Emulicious, not
 //! anything derived from them (`ROADMAP.md` §1).
 
+#![cfg(feature = "dev-sms")]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+extern crate alloc;
+
+// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
+// moved out of the rsemu monolith and still names `crate::core::…`,
+// `crate::dev::…` and so on; these resolve those paths to the crates that
+// hold them now. Transitional: the paths can be rewritten to the direct form
+// at leisure.
+#[allow(unused_imports)]
+use rsemu_core as core;
+#[allow(unused_imports)]
+use rsemu_core::host;
+#[allow(unused_imports)]
+use rsemu_core::machine;
+#[allow(unused_imports)]
+pub(crate) mod cpu {
+    #[cfg(feature = "rsemu-cpu-z80")]
+    pub(crate) use rsemu_cpu_z80 as z80;
+}
+#[allow(unused_imports)]
+pub(crate) mod dev {
+    pub(crate) use crate as sms;
+    pub(crate) use rsemu_core::dev::*;
+    pub(crate) use rsemu_core::dt::fdt;
+}
+
 pub mod audio;
 pub mod display;
 pub mod io;
@@ -132,7 +161,7 @@ pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
 ///
 /// # Errors
 ///
-/// [`crate::Error::Config`] if a name is already taken, which means two features
+/// [`crate::core::Error::Config`] if a name is already taken, which means two features
 /// collided.
 pub fn register_classes(reg: &mut crate::core::Registry) -> Result<()> {
     vdp::register(reg)?;
