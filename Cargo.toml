@@ -37,6 +37,11 @@ exclude = [
 rsemu-core = { version = "0.2", default-features = false }
 rsemu-cpu-z80 = { version = "0.2", default-features = false, optional = true }
 
+[dev-dependencies]
+# The Z80 the inline test boards in tests/joypad_replay.rs name, whether or not
+# `machine-sms` (which registers it with the board) is on.
+rsemu-cpu-z80 = { version = "0.2", features = ["cpu-z80"] }
+
 [features]
 # `std` is a default feature, as in rsemu: `--no-default-features` is the
 # `no_std` build. A dependent names exactly the components it wants; every
