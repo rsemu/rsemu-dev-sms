@@ -1,6 +1,6 @@
 # Sega Master System / Game Gear
 
-Consumed by: [`src/dev/sms/`](../../src/dev/sms), [`machines/sms-ntsc.machine`](../../machines/sms-ntsc.machine)
+Consumed by: [`src/dev/sms/`](../../src), [`machines/sms-ntsc.machine`](../../machines/sms-ntsc.machine)
 and [`machines/sms-pal.machine`](../../machines/sms-pal.machine). Shares the Z80
 core with nothing else we build, but reuses it — which is exactly the point of
 doing it (`ROADMAP.md` §13).
@@ -78,7 +78,7 @@ to hash a framebuffer against a picture nobody has published.
 The exception is **ZEXALL-SMS**, Maxim's port of Frank Cringle's Z80 instruction
 exerciser, which writes its verdict to the SDSC debug console a character at a
 time. `scripts/fetch-testdata.sh sms` fetches it, and
-[`src/dev/sms/conformance.rs`](../../src/dev/sms/conformance.rs) runs it against
+[`src/dev/sms/conformance.rs`](../../src/conformance.rs) runs it against
 the **shipped machine** rather than a synthetic bus — a stronger claim than the
 Z80's own 67/67, because it also exercises the mapper, the interrupt wire and
 the scheduler's interleaving of three lazily-advanced devices.
