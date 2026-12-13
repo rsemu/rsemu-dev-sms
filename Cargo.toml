@@ -34,7 +34,7 @@ exclude = [
 ]
 
 [dependencies]
-rsemu-core = { version = "0.2.3", default-features = false }
+rsemu-core = { version = "0.2.3", default-features = false, optional = true }
 rsemu-cpu-z80 = { version = "0.2", default-features = false, optional = true }
 
 [dev-dependencies]
@@ -58,7 +58,7 @@ default = ["std", "dev-sms"]
 # $DC/$DD with $3E/$3F, the Reset button and Pause wired to /NMI; and the SDSC
 # debug console at $FC/$FD, which is how a Master System test ROM reports a
 # result without a screen. `no_std + alloc` and dependency-free.
-dev-sms = []
+dev-sms = ["dep:rsemu-core"]
 
 # The Master System as a machine (machines/sms-ntsc.machine and
 # machines/sms-pal.machine plus the classes they name).
@@ -73,7 +73,7 @@ machine-sms = ["rsemu-cpu-z80", "rsemu-cpu-z80/cpu-z80", "dev-sms"]
 
 # Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
 # every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
-std = ["rsemu-core/std", "rsemu-cpu-z80?/std"]
+std = ["rsemu-core?/std", "rsemu-cpu-z80?/std"]
 
 # The optional dependency on `rsemu-cpu-z80`, turned on by the features that need it.
 rsemu-cpu-z80 = ["dep:rsemu-cpu-z80"]
