@@ -47,15 +47,15 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{
     AccessConstraints, MemAttrs, MemOps, MemResult, Region as MmioRegion, RegionRef,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, LockRank, Mutex, Ordering};
-use crate::core::value::Width;
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, LockRank, Mutex, Ordering};
+use rsemu_core::value::Width;
 
 /// The name a `map` statement reaches the two ports by.
 ///
@@ -318,7 +318,7 @@ pub static CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(reg: &mut crate::core::Registry) -> Result<()> {
+pub fn register(reg: &mut rsemu_core::Registry) -> Result<()> {
     reg.add(&CLASS)
 }
 
@@ -387,14 +387,14 @@ impl Device for SdscConsole {
     }
 }
 
-impl crate::machine::Instance for SdscConsole {}
+impl rsemu_core::machine::Instance for SdscConsole {}
 
 /// Bind [`CLASS`] into the machine graph.
 ///
 /// # Errors
 ///
 /// If the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS.name, |props| {
         Ok(Arc::new(SdscConsole::from_props(props)?))
     })
@@ -402,8 +402,8 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 
 /// What the validator should know about `sms.sdsc`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PropSchema};
     ClassSchema::new(CLASS.name)
         .prop(PropSchema::new("capacity", ValueKind::Size))
         .region(PORT_REGION)

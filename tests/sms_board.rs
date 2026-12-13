@@ -21,13 +21,13 @@
 
 mod common;
 
-use crate::common::host::display::sms::{capture, frame_hash};
-use crate::common::host::display::{PixelFormat, Scanout, Surface};
-use crate::common::machine::{Machine, catalog};
 use rsemu_core::HostObjects;
 use rsemu_core::clock::GlobalTime;
+use rsemu_core::host::display::{PixelFormat, Scanout, Surface};
+use rsemu_core::machine::Machine;
 use rsemu_core::space::MemAttrs;
 use rsemu_core::value::Width;
+use rsemu_dev_sms::display::{capture, frame_hash};
 use std::sync::Arc;
 
 /// Where the console's work RAM starts.
@@ -170,12 +170,14 @@ fn image() -> Vec<u8> {
 /// The capture tables belong to this build, which is why this file no longer
 /// needs a mutex to stop two tests taking each other's VDP.
 fn boot(name: &str) -> (Machine, Arc<HostObjects>) {
-    let entry = catalog::machine(name).unwrap_or_else(|| panic!("this build ships {name}"));
-    let mut options = catalog::build_options().expect("the catalog agrees with itself");
+    let catalog = common::catalog();
+    let entry = catalog
+        .machine(name)
+        .unwrap_or_else(|| panic!("this build ships {name}"));
+    let mut options = catalog.build_options();
     capture::install(&mut options).expect("the bindings can be intercepted");
     options.realize.media.insert("cart", image());
-    let registry = catalog::registry().expect("a registry");
-    match crate::common::machine::build(entry.name, entry.source, &registry, &options) {
+    match rsemu_core::machine::build(entry.name, entry.source, catalog.registry(), &options) {
         Ok(m) => (m, options.realize.hosts),
         Err(e) => panic!("{name} does not realize: {e}"),
     }

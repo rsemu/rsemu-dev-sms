@@ -8,7 +8,7 @@
 //! # The rate, and why it needs the machine
 //!
 //! The PSG takes a sample every [`SAMPLE_DIVISOR`] input ticks
-//! ([`dev::sms::psg`](crate::dev::sms::psg)), and its input is the Z80's own
+//! ([`dev::sms::psg`](crate::psg)), and its input is the Z80's own
 //! clock domain — the console's master crystal divided by three. Neither region
 //! gives an integer:
 //!
@@ -30,7 +30,7 @@
 //! is not modelled — `dev::sms::psg` says so — so the honest channel count is
 //! **1** rather than the chip's own sample duplicated into two, and a host that
 //! wants two gets them from the rest of the path rather than from a lie here.
-//! No [`Pole`](crate::host::audio::Pole) is declared for the same reason as the Game Boy's:
+//! No [`Pole`](rsemu_core::host::audio::Pole) is declared for the same reason as the Game Boy's:
 //! the console's output network is not modelled, and inventing a corner would
 //! be inventing a measurement.
 //!
@@ -47,8 +47,8 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::dev::sms::psg::{SAMPLE_DIVISOR, SmsPsg};
-use crate::host::audio::{AudioSource, SampleFormat, StreamInfo, gcd};
+use crate::psg::{SAMPLE_DIVISOR, SmsPsg};
+use rsemu_core::host::audio::{AudioSource, SampleFormat, StreamInfo, gcd};
 
 /// The NTSC console's sample rate, as an exact rational: 3 937 500 / 88 Hz.
 ///
@@ -127,10 +127,10 @@ impl AudioSource for SmsAudio {
 /// machine. See the module docs: a seam, not a design.
 pub mod capture {
     use super::{Arc, SAMPLE_DIVISOR, SmsAudio, SmsPsg};
-    use crate::core::error::Result;
-    use crate::core::hosts::{Captured, HostKind, HostObjects};
-    use crate::dev::sms::psg::CLASS;
-    use crate::machine::{BuildOptions, Machine};
+    use crate::psg::CLASS;
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{Captured, HostKind, HostObjects};
+    use rsemu_core::machine::{BuildOptions, Machine};
 
     /// Replace `sms.psg`'s constructor in `options` with one that keeps a handle
     /// and switches recording on.
@@ -144,7 +144,7 @@ pub mod capture {
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if something else has already claimed this
+    /// [`rsemu_core::Error::Config`] if something else has already claimed this
     /// build's capture table.
     pub fn install(options: &mut BuildOptions) -> Result<()> {
         let seen: Arc<Captured<SmsPsg>> =
@@ -192,19 +192,19 @@ pub mod capture {
     }
 }
 
-/// This adapter's [`AudioHook`](crate::host::audio::AudioHook): how a
+/// This adapter's [`AudioHook`](rsemu_core::host::audio::AudioHook): how a
 /// frontend finds the PSG's sound without naming the family.
-pub const HOOK: crate::host::audio::AudioHook =
-    crate::host::audio::AudioHook::new("sms.psg", install_hook, take_hook);
+pub const HOOK: rsemu_core::host::audio::AudioHook =
+    rsemu_core::host::audio::AudioHook::new("sms.psg", install_hook, take_hook);
 
 /// [`HOOK`]'s `install`: only when somebody is listening. The interception's
 /// one effect on the machine is to switch the chip's `record` flag on, which
 /// the shipped machine files leave off, and a ring nobody drains is work for
 /// nothing. Nothing guest-visible either way.
 fn install_hook(
-    options: &mut crate::machine::BuildOptions,
-    request: &crate::host::audio::AudioRequest,
-) -> crate::core::error::Result<()> {
+    options: &mut rsemu_core::machine::BuildOptions,
+    request: &rsemu_core::host::audio::AudioRequest,
+) -> rsemu_core::error::Result<()> {
     if request.listening {
         capture::install(options)
     } else {
@@ -214,11 +214,11 @@ fn install_hook(
 
 /// [`HOOK`]'s `take`: the adapter, boxed.
 fn take_hook(
-    hosts: &crate::core::hosts::HostObjects,
-    machine: &crate::machine::Machine,
-) -> Option<alloc::boxed::Box<dyn crate::host::audio::AudioSource>> {
+    hosts: &rsemu_core::hosts::HostObjects,
+    machine: &rsemu_core::machine::Machine,
+) -> Option<alloc::boxed::Box<dyn rsemu_core::host::audio::AudioSource>> {
     capture::take(hosts, machine).map(|s| {
-        alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn crate::host::audio::AudioSource>
+        alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn rsemu_core::host::audio::AudioSource>
     })
 }
 

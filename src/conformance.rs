@@ -76,8 +76,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use std::path::PathBuf;
 
-use crate::core::state::{ChunkReader, MachineShape, Migrations, Source, StateReader, StateWriter};
-use crate::machine::{Catalog, Machine};
+use rsemu_core::machine::{Catalog, Machine};
+use rsemu_core::state::{ChunkReader, MachineShape, Migrations, Source, StateReader, StateWriter};
 
 /// The master gate.
 const GATE: &str = "RSEMU_CONFORMANCE";

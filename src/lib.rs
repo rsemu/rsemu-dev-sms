@@ -1,4 +1,7 @@
 //! The Sega Master System's chips (`dev-sms`).
+
+#![cfg(feature = "dev-sms")]
+
 //!
 //! The second half of phase 4's *genericity proof* (`ROADMAP.md` §13). The Game
 //! Boy was the first, and it was arguably an easy one: a memory-mapped console
@@ -7,7 +10,7 @@
 //!
 //! | The Master System needs | The core already had |
 //! | --- | --- |
-//! | A **separate I/O address space** the VDP and pads live in | a space per name, and `BindCtx::space_named` ([`crate::cpu::z80`]) |
+//! | A **separate I/O address space** the VDP and pads live in | a space per name, and `BindCtx::space_named` ([`rsemu_cpu_z80`](https://docs.rs/rsemu-cpu-z80/latest/rsemu_cpu_z80/)) |
 //! | One address that is the sound chip on a write and the VDP's counters on a read | [`Region::split`], and `split()` in the DSL |
 //! | Bank switching three 16 KiB windows | [`AddressSpace::rebase`]: an atomic store, no retopology |
 //! | Pause as a **non-maskable** interrupt | a wire to the core's `nmi` pin, and its edge detector |
@@ -15,10 +18,10 @@
 //! | Two television standards with different line counts | two oscillators in two machine files ([`core::clock`]) |
 //! | A VDP that must not be disturbed by a debugger | [`MemAttrs::debug`], honoured on every port |
 //!
-//! [`Region::split`]: crate::core::space::Region::split
-//! [`AddressSpace::rebase`]: crate::core::space::AddressSpace::rebase
-//! [`MemAttrs::debug`]: crate::core::space::MemAttrs::debug
-//! [`core::clock`]: crate::core::clock
+//! [`Region::split`]: rsemu_core::space::Region::split
+//! [`AddressSpace::rebase`]: rsemu_core::space::AddressSpace::rebase
+//! [`MemAttrs::debug`]: rsemu_core::space::MemAttrs::debug
+//! [`core::clock`]: rsemu_core::clock
 //!
 //! # The modules
 //!
@@ -30,7 +33,7 @@
 //! | [`io`] | the two control pads, `$3E`/`$3F`, and the Pause and Reset buttons |
 //! | [`sdsc`] | the SDSC debug console, which is how a test ROM reports headlessly |
 //!
-//! The CPU is [`crate::cpu::z80`], under its own feature: a machine is a
+//! The CPU is [`rsemu_cpu_z80`](https://docs.rs/rsemu-cpu-z80/latest/rsemu_cpu_z80/), under its own feature: a machine is a
 //! *feature set*, and a build that wants only the chips can have only the chips.
 //!
 //! # The oscillators
@@ -60,7 +63,6 @@
 //! any licence was consulted** — not MAME, not higan, not Emulicious, not
 //! anything derived from them (`ROADMAP.md` §1).
 
-#![cfg(feature = "dev-sms")]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -68,29 +70,6 @@ extern crate alloc;
 
 /// Package version of this crate, for recording the build alongside a snapshot.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
-// moved out of the rsemu monolith and still names `crate::core::…`,
-// `crate::dev::…` and so on; these resolve those paths to the crates that
-// hold them now. Transitional: the paths can be rewritten to the direct form
-// at leisure.
-#[allow(unused_imports)]
-use rsemu_core as core;
-#[allow(unused_imports)]
-use rsemu_core::host;
-#[allow(unused_imports)]
-use rsemu_core::machine;
-#[allow(unused_imports)]
-pub(crate) mod cpu {
-    #[cfg(feature = "rsemu-cpu-z80")]
-    pub(crate) use rsemu_cpu_z80 as z80;
-}
-#[allow(unused_imports)]
-pub(crate) mod dev {
-    pub(crate) use crate as sms;
-    pub(crate) use rsemu_core::dev::*;
-    pub(crate) use rsemu_core::dt::fdt;
-}
 
 pub mod audio;
 pub mod display;
@@ -117,7 +96,7 @@ pub use psg::SmsPsg;
 pub use sdsc::SdscConsole;
 pub use vdp::{SCREEN_HEIGHT, SCREEN_WIDTH, SmsVdp, TvRegion, VdpMode};
 
-use crate::core::error::Result;
+use rsemu_core::error::Result;
 
 /// The NTSC console's crystal, as an exact rational number of hertz.
 ///
@@ -142,14 +121,14 @@ pub const DOT_DIVIDER: u64 = 2;
 pub mod machines;
 
 /// Register the Master System family with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `dev-sms`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `dev-sms`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("dev-sms", crate::VERSION, |c| {
         c.add_classes(register_classes, bind, schemas())?;
         c.add_pad_hook(io::pads::HOOK);
@@ -164,9 +143,9 @@ pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
 ///
 /// # Errors
 ///
-/// [`crate::core::Error::Config`] if a name is already taken, which means two features
+/// [`rsemu_core::Error::Config`] if a name is already taken, which means two features
 /// collided.
-pub fn register_classes(reg: &mut crate::core::Registry) -> Result<()> {
+pub fn register_classes(reg: &mut rsemu_core::Registry) -> Result<()> {
     vdp::register(reg)?;
     psg::register(reg)?;
     mapper::register(reg)?;
@@ -180,7 +159,7 @@ pub fn register_classes(reg: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// As [`register`].
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     vdp::bind(bindings)?;
     psg::bind(bindings)?;
     mapper::bind(bindings)?;
@@ -191,7 +170,7 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 
 /// What the validator should know about every Master System class.
 #[must_use]
-pub fn schemas() -> alloc::vec::Vec<crate::machine::validate::ClassSchema> {
+pub fn schemas() -> alloc::vec::Vec<rsemu_core::machine::validate::ClassSchema> {
     alloc::vec![
         vdp::schema(),
         psg::schema(),

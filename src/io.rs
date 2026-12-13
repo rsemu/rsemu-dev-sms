@@ -70,7 +70,7 @@
 //! `new(props)` the way a UART opens a character port — so [`pads::channel`] is
 //! the channel a recorder registers, [`pads::sink`] is what a recorded payload
 //! does, and a board whose pads the recorder does not know about is refused by
-//! [`HostObjects::seal`](crate::core::hosts::HostObjects::seal) at build time.
+//! [`HostObjects::seal`](rsemu_core::hosts::HostObjects::seal) at build time.
 //!
 //! There is no second door. [`SmsPads::set_pressed`] and its neighbours are the
 //! *device* side of the seam — what the channel's sink calls, exactly as
@@ -88,16 +88,16 @@ use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{
     AccessConstraints, MemAttrs, MemOps, MemResult, Region as MmioRegion, RegionRef,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::Width;
-use crate::core::wire::{Level, WireSource};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{Level, WireSource};
 
 /// The name a `map` statement reaches `$3E` and `$3F` by.
 ///
@@ -591,10 +591,10 @@ impl SmsIo {
 
 /// The build's named Master System pad ports.
 ///
-/// The same shape as [`chardev::ports`](crate::host::chardev::ports): a *name*
+/// The same shape as [`chardev::ports`](rsemu_core::host::chardev::ports): a *name*
 /// is the only thing that can travel from a machine description into a device
 /// constructor, and both ends resolve it against the build's own
-/// [`HostObjects`](crate::core::hosts::HostObjects).
+/// [`HostObjects`](rsemu_core::hosts::HostObjects).
 ///
 /// ```text
 /// machine file:  object io "sms.io" { pads = "sms-pads" }
@@ -607,10 +607,10 @@ pub mod pads {
     use alloc::sync::Arc;
     use alloc::vec::Vec;
 
-    use crate::core::error::Result;
-    use crate::core::hosts::{HostKind, HostObjects};
-    use crate::core::props::Props;
-    use crate::core::record::{Channel, FnSink, InputSink};
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{HostKind, HostObjects};
+    use rsemu_core::props::Props;
+    use rsemu_core::record::{Channel, FnSink, InputSink};
 
     /// The kind a pad port is filed under in a build's [`HostObjects`].
     pub const KIND: HostKind = HostKind::door("pad", make_sink);
@@ -633,7 +633,7 @@ pub mod pads {
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if another kind of host object already holds
+    /// [`rsemu_core::Error::Config`] if another kind of host object already holds
     /// that name.
     pub fn open(hosts: &HostObjects, name: &str) -> Result<Arc<SmsPads>> {
         hosts.open(KIND, name, || SmsPads::new(Nationalisation::Export))
@@ -642,7 +642,7 @@ pub mod pads {
     /// The pad port `name` refers to in the build these properties belong to.
     ///
     /// The **device** side, called from `new(props)`: acquiring a host object is
-    /// allocation, not an outward action ([`core::hosts`](crate::core::hosts)
+    /// allocation, not an outward action ([`core::hosts`](rsemu_core::hosts)
     /// argues the case). A `Props` that belongs to no build gets a private port.
     ///
     /// # Errors
@@ -675,7 +675,7 @@ pub mod pads {
     /// [`sink`], reached through the erased handle the host-object table holds.
     ///
     /// What [`KIND`] carries so that
-    /// [`HostObjects::seal`](crate::core::hosts::HostObjects::seal) can wire
+    /// [`HostObjects::seal`](rsemu_core::hosts::HostObjects::seal) can wire
     /// this pad port to a recorder without the caller having to name it. `None`
     /// means something that is not an [`SmsPads`] table is filed under `pad` — two
     /// modules claiming one kind name, which the seal reports rather than
@@ -688,7 +688,7 @@ pub mod pads {
     ///
     /// `pad:sms-pads`, which is the same `(kind, name)` pair the host-object
     /// table files the port under — so a board whose pads have no channel is
-    /// refused by [`HostObjects::seal`](crate::core::hosts::HostObjects::seal)
+    /// refused by [`HostObjects::seal`](rsemu_core::hosts::HostObjects::seal)
     /// naming this string.
     #[must_use]
     pub fn channel(name: &str) -> Channel {
@@ -739,13 +739,14 @@ pub mod pads {
 
     /// [`find`] as the seam sees it.
     #[must_use]
-    pub fn port(hosts: &HostObjects) -> Option<Arc<dyn crate::host::input::PadPort>> {
-        find(hosts).map(|pad| pad as Arc<dyn crate::host::input::PadPort>)
+    pub fn port(hosts: &HostObjects) -> Option<Arc<dyn rsemu_core::host::input::PadPort>> {
+        find(hosts).map(|pad| pad as Arc<dyn rsemu_core::host::input::PadPort>)
     }
 
-    /// This family's [`PadHook`](crate::host::input::PadHook): how a frontend
+    /// This family's [`PadHook`](rsemu_core::host::input::PadHook): how a frontend
     /// finds its pads without naming the family.
-    pub const HOOK: crate::host::input::PadHook = crate::host::input::PadHook::new("sms", port);
+    pub const HOOK: rsemu_core::host::input::PadHook =
+        rsemu_core::host::input::PadHook::new("sms", port);
 }
 
 /// The host's button mask on this console's six lines a pad ([`Button`]):
@@ -757,9 +758,9 @@ pub mod pads {
 /// approximate: the pin latches the rising edge, so one press is one interrupt
 /// however long a thumb rests on it. Select has nowhere to go, and inventing a
 /// seventh line for it would be worse than dropping it.
-impl crate::host::input::PadPort for SmsPads {
+impl rsemu_core::host::input::PadPort for SmsPads {
     fn set(&self, port: usize, mask: u16) {
-        use crate::host::input::buttons;
+        use rsemu_core::host::input::buttons;
         let mut out = 0u8;
         for (from, to) in [
             (buttons::UP, 0),
@@ -903,7 +904,7 @@ static IO_PROPERTIES: &[PropertySpec] = &[
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(reg: &mut crate::core::Registry) -> Result<()> {
+pub fn register(reg: &mut rsemu_core::Registry) -> Result<()> {
     reg.add(&CLASS)
 }
 
@@ -1002,21 +1003,21 @@ impl Device for SmsIo {
     }
 }
 
-impl crate::machine::Instance for SmsIo {}
+impl rsemu_core::machine::Instance for SmsIo {}
 
 /// Bind [`CLASS`] into the machine graph.
 ///
 /// # Errors
 ///
 /// If the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS.name, |props| Ok(Arc::new(SmsIo::from_props(props)?)))
 }
 
 /// What the validator should know about `sms.io`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS.name)
         .prop(PropSchema::new("region", ValueKind::Str).values(&["export", "japan"]))
         .prop(PropSchema::new("pads", ValueKind::Str))

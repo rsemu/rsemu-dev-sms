@@ -29,7 +29,7 @@
 //! **The I/O chip is not one of them any more.** It used to be captured so a
 //! front end could press buttons on it, and that was the interim door
 //! `dev::sms::io` documented; the buttons now live in a named host object
-//! ([`pads`](crate::dev::sms::io::pads)) that a front end opens by name and a
+//! ([`pads`](crate::io::pads)) that a front end opens by name and a
 //! recorder registers as a channel, so there is nothing left to intercept. What
 //! remains here is *output* — a picture and a debug console — which is not
 //! input and does not belong in the record/replay seam.
@@ -42,7 +42,7 @@
 //! ```
 //!
 //! **This is a seam, and it is marked as one**, exactly like
-//! [`nes::capture`](crate::dev::ppu::display::capture). It exists because `Device` has no
+//! [`nes::capture`](https://github.com/rsemu/rsemu-dev-nes/blob/master/src/ppu/display.rs). It exists because `Device` has no
 //! scanout hook and no input hook yet; when it grows them, every line of
 //! [`capture`] deletes and nothing else here changes. The tables belong to the
 //! build, so two consoles built in one process do not swap chips.
@@ -54,8 +54,8 @@
 
 use alloc::sync::Arc;
 
-use crate::dev::sms::vdp::{SCREEN_HEIGHT, SCREEN_WIDTH, SmsVdp, TvRegion};
-use crate::host::display::{PixelFormat, Scanout, Surface, SurfaceInfo};
+use crate::vdp::{SCREEN_HEIGHT, SCREEN_WIDTH, SmsVdp, TvRegion};
+use rsemu_core::host::display::{PixelFormat, Scanout, Surface, SurfaceInfo};
 
 /// One six-bit `--BBGGRR` value as host RGB.
 ///
@@ -110,11 +110,11 @@ impl Scanout for SmsScanout {
         // this number only paces a host — it never drives guest time.
         let region = self.vdp.tv_region();
         let (num, den) = match region {
-            TvRegion::Ntsc => crate::dev::sms::NTSC_MASTER_HZ,
-            TvRegion::Pal => crate::dev::sms::PAL_MASTER_HZ,
+            TvRegion::Ntsc => crate::NTSC_MASTER_HZ,
+            TvRegion::Pal => crate::PAL_MASTER_HZ,
         };
-        let dots = u64::from(region.lines_per_frame()) * crate::dev::sms::vdp::DOTS_PER_LINE;
-        dots.saturating_mul(crate::dev::sms::DOT_DIVIDER)
+        let dots = u64::from(region.lines_per_frame()) * crate::vdp::DOTS_PER_LINE;
+        dots.saturating_mul(crate::DOT_DIVIDER)
             .saturating_mul(den)
             .saturating_mul(1_000_000_000)
             / num
@@ -168,23 +168,23 @@ const _: () = assert!(SCREEN_HEIGHT == 240);
 /// machine. See the module docs: a seam, not a design.
 pub mod capture {
     use super::{Arc, SmsScanout, SmsVdp};
-    use crate::core::error::Result;
-    use crate::core::hosts::{Captured, HostKind, HostObjects};
-    use crate::dev::sms::SdscConsole;
-    use crate::machine::BuildOptions;
+    use crate::SdscConsole;
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{Captured, HostKind, HostObjects};
+    use rsemu_core::machine::BuildOptions;
 
     /// Replace the two constructors in `options` with ones that keep a handle,
     /// leaving every other class alone.
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if something else has already claimed one of
+    /// [`rsemu_core::Error::Config`] if something else has already claimed one of
     /// this build's capture tables.
     pub fn install(options: &mut BuildOptions) -> Result<()> {
         let vdps: Arc<Captured<SmsVdp>> = table(options)?;
         options
             .bindings
-            .replace(crate::dev::sms::vdp::CLASS.name, move |props| {
+            .replace(crate::vdp::CLASS.name, move |props| {
                 let vdp = Arc::new(SmsVdp::from_props(props)?);
                 vdps.push(&vdp);
                 Ok(vdp)
@@ -193,7 +193,7 @@ pub mod capture {
         let consoles: Arc<Captured<SdscConsole>> = table(options)?;
         options
             .bindings
-            .replace(crate::dev::sms::sdsc::CLASS.name, move |props| {
+            .replace(crate::sdsc::CLASS.name, move |props| {
                 let console = Arc::new(SdscConsole::from_props(props)?);
                 consoles.push(&console);
                 Ok(console)
@@ -220,11 +220,11 @@ pub mod capture {
     }
 
     impl Captures for SmsVdp {
-        const CLASS_NAME: &'static str = crate::dev::sms::vdp::CLASS.name;
+        const CLASS_NAME: &'static str = crate::vdp::CLASS.name;
     }
 
     impl Captures for SdscConsole {
-        const CLASS_NAME: &'static str = crate::dev::sms::sdsc::CLASS.name;
+        const CLASS_NAME: &'static str = crate::sdsc::CLASS.name;
     }
 
     /// What this build captured of `T`, if the interception was installed.
@@ -253,20 +253,22 @@ pub mod capture {
     }
 }
 
-/// This adapter's [`DisplayHook`](crate::host::display::DisplayHook): how a
+/// This adapter's [`DisplayHook`](rsemu_core::host::display::DisplayHook): how a
 /// frontend finds the VDP's picture without naming the family.
-pub const HOOK: crate::host::display::DisplayHook = crate::host::display::DisplayHook::new(
-    "sms.vdp",
-    crate::host::display::DisplayHook::VIDEO,
-    capture::install,
-    take_hook,
-);
+pub const HOOK: rsemu_core::host::display::DisplayHook =
+    rsemu_core::host::display::DisplayHook::new(
+        "sms.vdp",
+        rsemu_core::host::display::DisplayHook::VIDEO,
+        capture::install,
+        take_hook,
+    );
 
 /// [`HOOK`]'s `take`: the adapter, boxed.
 fn take_hook(
-    hosts: &crate::core::hosts::HostObjects,
-    _machine: &crate::machine::Machine,
-) -> Option<alloc::boxed::Box<dyn crate::host::display::Scanout>> {
-    capture::take_vdp(hosts)
-        .map(|s| alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn crate::host::display::Scanout>)
+    hosts: &rsemu_core::hosts::HostObjects,
+    _machine: &rsemu_core::machine::Machine,
+) -> Option<alloc::boxed::Box<dyn rsemu_core::host::display::Scanout>> {
+    capture::take_vdp(hosts).map(|s| {
+        alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn rsemu_core::host::display::Scanout>
+    })
 }

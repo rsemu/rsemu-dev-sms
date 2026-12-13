@@ -11,10 +11,10 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, ResetKind};
-use crate::core::props::Props;
-use crate::core::space::{MemAttrs, MemOps, RegionKind, RegionRef};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::device::{Device, ResetKind};
+use rsemu_core::props::Props;
+use rsemu_core::space::{MemAttrs, MemOps, RegionKind, RegionRef};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 use super::io::{Button, Nationalisation, SmsIo};
 use super::mapper::{BANK_SIZE, FIXED_LEN, SegaMapper};
@@ -624,7 +624,7 @@ fn cart_read(mapper: &SegaMapper, addr: u64) -> u8 {
     // The container resolves the address to whichever window covers it, which
     // is the same walk `AddressSpace` does — a `RegionKind::Container` is not
     // `MemOps`, so the test reaches through the flat view the space builds.
-    let space = crate::core::space::AddressSpace::new("test", 16);
+    let space = rsemu_core::space::AddressSpace::new("test", 16);
     space.topology().map(rom, 0).expect("mapped");
     space
         .read_bytes(addr, &mut byte, MemAttrs::DEFAULT)
@@ -663,7 +663,7 @@ fn slot_two_becomes_writable_when_the_control_register_says_so() {
 
     // Writing ROM is swallowed, not faulted.
     let rom = mapper.region("rom").expect("the cartridge aperture");
-    let space = crate::core::space::AddressSpace::new("test", 16);
+    let space = rsemu_core::space::AddressSpace::new("test", 16);
     space.topology().map(rom, 0).expect("mapped");
     space
         .write_bytes(0x8000, &[0x5a], MemAttrs::DEFAULT)
@@ -895,7 +895,7 @@ fn every_class_publishes_the_regions_its_schema_promises() {
 #[test]
 fn the_mapper_does_not_keep_the_space_its_windows_live_in_alive() {
     let mapper = SegaMapper::new(&image(4), 0x8000).expect("a board");
-    let space = Arc::new(crate::core::space::AddressSpace::new("mem", 16));
+    let space = Arc::new(rsemu_core::space::AddressSpace::new("mem", 16));
     {
         let mut topo = space.topology();
         topo.map(mapper.region("rom").expect("the cartridge"), 0x0000)
